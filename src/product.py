@@ -37,6 +37,17 @@ class Product:
         else:
             self.__price = new_price
 
-    def __str__(self):
-        """Строковое представление товара."""
-        return f"{self.name}, {self.__price} руб. Остаток: {self.quantity} шт."
+    @classmethod
+    def new_product(cls, name: str, description: str, price: float, quantity: int):
+        """Класс-метод для создания нового продукта
+
+        Args:
+            name: Название продукта
+            description: Описание продукта
+            price: Цена продукта
+            quantity: Количество продукта
+
+        Returns:
+            Product: Новый экземпляр класса Product
+        """
+        return cls(name, description, price, quantity)

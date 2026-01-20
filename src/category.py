@@ -32,22 +32,24 @@ class Category:
 
     @property
     def products(self):
-        """Геттер для получения строкового представления списка товаров.
+        """Геттер для получения списка товаров в виде строк.
 
         Returns:
-            str: Строка с перечислением всех товаров в формате:
-                 Название продукта, 80 руб. Остаток: 15 шт.
+            str: Строка с товарами в формате:
+                 Название продукта, X руб. Остаток: X шт.
                  Каждый товар с новой строки
         """
-        result = []
+        if not self.__products:
+            return "В категории нет товаров"
+
+        result_lines = []
         for product in self.__products:
-            result.append(str(product))
-        return "\n".join(result) if result else "В категории нет товаров"
+            # Форматируем каждую строку как требуется
+            line = f"{product.name}, {product.price} руб. Остаток: {product.quantity} шт."
+            result_lines.append(line)
 
-    def __str__(self):
-        """Строковое представление категории с количеством товаров."""
-        return f"{self.name}, количество продуктов: {len(self.__products)} шт."
+        return "\n".join(result_lines)
 
-    def __len__(self):
-        """Возвращает количество товаров в категории."""
+    def get_products_count(self):
+        """Метод для получения количества товаров в категории."""
         return len(self.__products)
