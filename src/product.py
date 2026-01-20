@@ -10,5 +10,33 @@ class Product:
         """
         self.name = name
         self.description = description
-        self.price = price
+        self.__price = price
         self.quantity = quantity
+
+    @property
+    def price(self):
+        """Геттер для получения цены товара.
+
+        Returns:
+            float: Цена товара
+        """
+        return self.__price
+
+    @price.setter
+    def price(self, new_price: float):
+        """Сеттер для установки цены товара с проверкой.
+
+        Args:
+            new_price (float): Новая цена товара
+
+        Note:
+            Если цена <= 0, выводит сообщение об ошибке и не меняет цену
+        """
+        if new_price <= 0:
+            print("Цена не должна быть нулевая или отрицательная")
+        else:
+            self.__price = new_price
+
+    def __str__(self):
+        """Строковое представление товара."""
+        return f"{self.name}, {self.__price} руб. Остаток: {self.quantity} шт."
