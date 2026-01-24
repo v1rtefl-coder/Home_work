@@ -39,15 +39,31 @@ class Product:
 
     @classmethod
     def new_product(cls, name: str, description: str, price: float, quantity: int):
-        """Класс-метод для создания нового продукта
+        """Класс-метод для создания нового продукта"""
+        return cls(name, description, price, quantity)
 
-        Args:
-            name: Название продукта
-            description: Описание продукта
-            price: Цена продукта
-            quantity: Количество продукта
+    def __str__(self):
+        """Строковое представление продукта.
 
         Returns:
-            Product: Новый экземпляр класса Product
+            str: В формате "Название продукта, X руб. Остаток: X шт."
         """
-        return cls(name, description, price, quantity)
+        return f"{self.name}, {self.price} руб. Остаток: {self.quantity} шт."
+
+    def __add__(self, other):
+        """Сложение продуктов для получения общей стоимости.
+
+        Args:
+            other: Другой объект Product
+
+        Returns:
+            float: Суммарная стоимость всех товаров на складе
+
+        Raises:
+            TypeError: Если other не является объектом Product
+        """
+        if not isinstance(other, Product):
+            raise TypeError("Можно складывать только объекты класса Product")
+
+        # Сумма = цена1 * количество1 + цена2 * количество2
+        return (self.price * self.quantity) + (other.price * other.quantity)
