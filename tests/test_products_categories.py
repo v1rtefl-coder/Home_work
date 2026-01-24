@@ -1,221 +1,204 @@
+import pytest
 from src.product import Product
 from src.category import Category
 
 
-# Тесты для класса Product
-def test_product_initialization():
-    """Тест корректности инициализации объекта Product"""
-    product = Product(
-        name="Телефон",
-        description="Смартфон",
-        price=50000.99,
-        quantity=10
-    )
-
-    assert product.name == "Телефон"
-    assert product.description == "Смартфон"
-    assert product.price == 50000.99
-    assert product.quantity == 10
-
-
-def test_product_with_different_data():
-    """Тест создания продукта с разными данными"""
-    product = Product(
-        name="Ноутбук",
-        description="Игровой ноутбук",
-        price=150000.50,
-        quantity=5
-    )
-
-    assert product.name == "Ноутбук"
-    assert product.description == "Игровой ноутбук"
-    assert product.price == 150000.50
-    assert product.quantity == 5
-
-
-def test_product_price_type():
-    """Тест типа данных цены"""
-    product = Product("Тест", "Тест", 100.50, 1)
-    assert isinstance(product.price, float)
-
-
-def test_product_quantity_type():
-    """Тест типа данных количества"""
-    product = Product("Тест", "Тест", 100.0, 5)
-    assert isinstance(product.quantity, int)
-
-
-# Тесты для класса Category
-def test_category_initialization():
-    """Тест корректности инициализации объекта Category"""
-    category = Category(
-        name="Электроника",
-        description="Электронные устройства"
-    )
-
+def test_category_creation():
+    """Тест создания категории."""
+    category = Category("Электроника", "Техника и гаджеты")
     assert category.name == "Электроника"
-    assert category.description == "Электронные устройства"
-    assert category.products == []
+    assert category.description == "Техника и гаджеты"
+    assert Category.total_categories > 0
 
 
-def test_category_with_different_data():
-    """Тест создания категории с разными данными"""
-    category = Category(
-        name="Одежда",
-        description="Мужская и женская одежда"
-    )
+def test_private_products_list():
+    """Тест что список товаров приватный."""
+    category = Category("Тест", "Описание")
 
-    assert category.name == "Одежда"
-    assert category.description == "Мужская и женская одежда"
-    assert len(category.products) == 0
+    # Нельзя получить доступ напрямую
+    with pytest.raises(AttributeError):
+        _ = category.__products
 
 
-def test_add_product_to_category():
-    """Тест добавления продукта в категорию"""
-    category = Category("Тест", "Тест")
-    product = Product("Товар", "Описание", 100.0, 5)
+def test_add_product():
+    """Тест добавления товара в категорию."""
+    category = Category("Тест", "Описание")
+    product = Product("Товар", "Описание товара", 100, 5)
 
     category.add_product(product)
-
-    assert len(category.products) == 1
-    assert category.products[0] == product
-    assert category.products[0].name == "Товар"
+    assert category.get_products_count() == 1
+    assert Category.total_products == 1
 
 
-def test_add_multiple_products():
-    """Тест добавления нескольких продуктов в категорию"""
-    category = Category("Тест", "Тест")
-    product1 = Product("Товар1", "Описание1", 100.0, 1)
-    product2 = Product("Товар2", "Описание2", 200.0, 2)
-    product3 = Product("Товар3", "Описание3", 300.0, 3)
+def test_products_getter_empty():
+    """Тест геттера products для пустой категории."""
+    category = Category("Пустая", "Описание")
+    assert category.products == "В категории нет товаров"
+
+
+def test_products_getter_format():
+    """Тест формата геттера products."""
+    category = Category("Тест", "Описание")
+
+    # Создаем и добавляем товары
+    product1 = Product("Ноутбук", "Мощный ноутбук", 50000, 10)
+    product2 = Product("Смартфон", "Новый смартфон", 30000, 15)
 
     category.add_product(product1)
     category.add_product(product2)
-    category.add_product(product3)
 
-    assert len(category.products) == 3
-    assert category.products[0] == product1
-    assert category.products[1] == product2
-    assert category.products[2] == product3
+    # Получаем строку с товарами
+    result = category.products
+
+    # Проверяем формат
+    assert "Ноутбук, 50000 руб. Остаток: 10 шт." in result
+    assert "Смартфон, 30000 руб. Остаток: 15 шт." in result
+
+    # Проверяем разделение строк
+    lines = result.split('\n')
+    assert len(lines) == 2
 
 
-# Тесты для счетчиков
-def test_category_counter_initial():
-    """Тест начального значения счетчика категорий"""
-    # Сброс счетчиков
+def test_product_creation():
+    """Тест создания товара."""
+    product = Product("Товар", "Описание товара", 100, 5)
+    assert product.name == "Товар"
+    assert product.description == "Описание товара"
+    assert product.quantity == 5
+
+
+def test_private_price():
+    """Тест что цена приватная."""
+    product = Product("Товар", "Описание", 100, 5)
+
+    # Нельзя получить доступ напрямую
+    with pytest.raises(AttributeError):
+        _ = product.__price
+
+
+def test_price_getter():
+    """Тест геттера цены."""
+    product = Product("Товар", "Описание", 100, 5)
+    assert product.price == 100
+
+
+def test_price_setter_valid():
+    """Тест сеттера с корректной ценой."""
+    product = Product("Товар", "Описание", 100, 5)
+    product.price = 150
+    assert product.price == 150
+
+
+def test_price_setter_zero(capsys):
+    """Тест сеттера с нулевой ценой."""
+    product = Product("Товар", "Описание", 100, 5)
+
+    product.price = 0
+    captured = capsys.readouterr()
+
+    assert "Цена не должна быть нулевая или отрицательная" in captured.out
+    assert product.price == 100  # Цена не изменилась
+
+
+def test_price_setter_negative(capsys):
+    """Тест сеттера с отрицательной ценой."""
+    product = Product("Товар", "Описание", 100, 5)
+
+    product.price = -50
+    captured = capsys.readouterr()
+
+    assert "Цена не должна быть нулевая или отрицательная" in captured.out
+    assert product.price == 100  # Цена не изменилась
+
+
+def test_new_product_class_method():
+    """Тест класс-метода new_product."""
+    # Создаем товар через класс-метод
+    product = Product.new_product(
+        name="Новый товар",
+        description="Описание нового товара",
+        price=1000,
+        quantity=5
+    )
+
+    # Проверяем что это объект Product
+    assert isinstance(product, Product)
+
+    # Проверяем атрибуты
+    assert product.name == "Новый товар"
+    assert product.description == "Описание нового товара"
+    assert product.price == 1000
+    assert product.quantity == 5
+
+
+def test_new_product_multiple():
+    """Тест создания нескольких товаров через new_product."""
+    product1 = Product.new_product("Товар1", "Описание1", 100, 10)
+    product2 = Product.new_product("Товар2", "Описание2", 200, 20)
+
+    # Проверяем что это разные объекты
+    assert product1 is not product2
+    assert product1.name == "Товар1"
+    assert product2.name == "Товар2"
+    assert product1.price == 100
+    assert product2.price == 200
+
+
+def test_full_workflow():
+    """Тест полного рабочего процесса."""
+    # Создаем категорию
+    electronics = Category("Электроника", "Техника")
+
+    # Создаем товары через new_product
+    laptop = Product.new_product("Ноутбук", "Игровой ноутбук", 50000, 3)
+    phone = Product.new_product("Смартфон", "Флагман", 30000, 5)
+
+    # Добавляем товары в категорию
+    electronics.add_product(laptop)
+    electronics.add_product(phone)
+
+    # Проверяем количество товаров
+    assert electronics.get_products_count() == 2
+
+    # Проверяем вывод через геттер products
+    result = electronics.products
+    assert "Ноутбук, 50000 руб. Остаток: 3 шт." in result
+    assert "Смартфон, 30000 руб. Остаток: 5 шт." in result
+
+    # Меняем цену товара
+    laptop.price = 55000
+    assert laptop.price == 55000
+
+    # Проверяем что изменение цены отразилось в выводе
+    new_result = electronics.products
+    assert "Ноутбук, 55000 руб. Остаток: 3 шт." in new_result
+
+    # Пробуем установить некорректную цену
+    laptop.price = -100
+    # Цена должна остаться прежней
+    assert laptop.price == 55000
+
+
+def test_category_counters():
+    """Тест счетчиков категорий и товаров."""
+    # Сбрасываем счетчики (если нужно)
     Category.total_categories = 0
     Category.total_products = 0
 
-    assert Category.total_categories == 0
+    # Создаем категории
+    cat1 = Category("Кат1", "Описание1")
+    cat2 = Category("Кат2", "Описание2")
 
+    # Создаем товары
+    prod1 = Product.new_product("Товар1", "Описание1", 100, 5)
+    prod2 = Product.new_product("Товар2", "Описание2", 200, 3)
+    prod3 = Product.new_product("Товар3", "Описание3", 300, 2)
 
-def test_product_counter_initial():
-    """Тест начального значения счетчика товаров"""
-    # Сброс счетчиков
-    Category.total_categories = 0
-    Category.total_products = 0
+    # Добавляем товары
+    cat1.add_product(prod1)
+    cat1.add_product(prod2)
+    cat2.add_product(prod3)
 
-    assert Category.total_products == 0
-
-
-def test_category_counter_increments():
-    """Тест увеличения счетчика категорий"""
-    # Сброс счетчиков
-    Category.total_categories = 0
-    Category.total_products = 0
-
-    initial_count = Category.total_categories
-
-    Category("Категория 1", "Описание 1")
-    Category("Категория 2", "Описание 2")
-    Category("Категория 3", "Описание 3")
-
-    assert Category.total_categories == initial_count + 3
-    assert Category.total_categories == 3
-
-
-def test_product_counter_increments():
-    """Тест увеличения счетчика товаров"""
-    # Сброс счетчиков
-    Category.total_categories = 0
-    Category.total_products = 0
-
-    category = Category("Тест", "Тест")
-    initial_count = Category.total_products
-
-    category.add_product(Product("Товар1", "Описание", 100.0, 1))
-    category.add_product(Product("Товар2", "Описание", 200.0, 2))
-
-    assert Category.total_products == initial_count + 2
-    assert Category.total_products == 2
-
-
-def test_counters_work_together():
-    """Тест совместной работы счетчиков категорий и товаров"""
-    # Сброс счетчиков
-    Category.total_categories = 0
-    Category.total_products = 0
-
-    cat1 = Category("Электроника", "Техника")
-    cat2 = Category("Одежда", "Одежда")
-
-    cat1.add_product(Product("Телефон", "Смартфон", 50000.0, 10))
-    cat1.add_product(Product("Ноутбук", "Игровой", 150000.0, 5))
-
-    cat2.add_product(Product("Футболка", "Хлопок", 1500.0, 50))
-    cat2.add_product(Product("Джинсы", "Деним", 3000.0, 30))
-    cat2.add_product(Product("Куртка", "Зимняя", 7000.0, 15))
-
-    assert Category.total_categories == 2
-    assert Category.total_products == 5
-    assert len(cat1.products) == 2
-    assert len(cat2.products) == 3
-
-
-def test_product_counter_with_multiple_categories():
-    """Тест счетчика товаров при работе с несколькими категориями"""
-    # Сброс счетчиков
-    Category.total_categories = 0
-    Category.total_products = 0
-
-    cat1 = Category("Кат1", "Описание")
-    cat2 = Category("Кат2", "Описание")
-
-    product1 = Product("Товар1", "Описание", 100.0, 1)
-    product2 = Product("Товар2", "Описание", 200.0, 2)
-    product3 = Product("Товар3", "Описание", 300.0, 3)
-
-    cat1.add_product(product1)
-    cat1.add_product(product2)
-    cat2.add_product(product3)
-
+    # Проверяем счетчики
     assert Category.total_categories == 2
     assert Category.total_products == 3
-    assert len(cat1.products) == 2
-    assert len(cat2.products) == 1
-
-
-def test_category_attributes_access():
-    """Тест доступа к атрибутам класса через объект"""
-    # Сброс счетчиков
-    Category.total_categories = 0
-    Category.total_products = 0
-
-    # Создание категории
-    category = Category("Тест", "Тест")
-
-    # Проверка доступа через объект
-    assert category.total_categories == 1
-    assert category.total_products == 0
-
-    # Добавление товара
-    category.add_product(Product("Товар", "Описание", 100.0, 5))
-
-    # Проверка после добавления
-    assert category.total_products == 1
-    assert Category.total_products == 1
-
-    # Дополнительные проверки
-    assert category.name == "Тест"
-    assert len(category.products) == 1
-    assert category.products[0].name == "Товар"
