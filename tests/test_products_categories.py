@@ -1,6 +1,6 @@
 import pytest
 from src.product import Product, Smartphone, LawnGrass
-from src.category import Category, CategoryIterator
+from src.category import Category
 
 
 def test_category_creation():
@@ -764,3 +764,365 @@ def test_counters_with_inheritance():
 
     assert Category.total_categories == 2
     assert Category.total_products == 3
+
+
+def test_product_price_getter_setter():
+    """Тест геттера и сеттера цены."""
+    product = Product("Товар", "Описание", 100, 5)
+
+    # Геттер
+    assert product.price == 100
+
+    # Сеттер с корректным значением
+    product.price = 150
+    assert product.price == 150
+
+    # Сеттер с некорректным значением (проверка через capsys)
+    import io
+    import sys
+    old_stdout = sys.stdout
+    sys.stdout = buffer = io.StringIO()
+
+    product.price = 0
+
+    sys.stdout = old_stdout
+    output = buffer.getvalue()
+    assert "Цена не должна быть нулевая или отрицательная" in output
+    assert product.price == 150  # Цена не изменилась
+
+
+def test_new_product_with_different_values():
+    """Тест new_product с разными значениями."""
+    # Разные типы цен
+    product1 = Product.new_product("Товар1", "Описание1", 100.50, 10)
+    assert product1.price == 100.50
+    assert product1.quantity == 10
+
+    # Цена 0 (можно создать, но нельзя изменить)
+    product2 = Product.new_product("Товар2", "Описание2", 0, 5)
+    assert product2.price == 0
+
+    # Большие значения
+    product3 = Product.new_product("Товар3", "Описание3", 1000000, 1000)
+    assert product3.price == 1000000
+    assert product3.quantity == 1000
+
+
+def test_smartphone_specific_attributes():
+    """Тест специфичных атрибутов Smartphone."""
+    phone = Smartphone(
+        name="Samsung",
+        description="Android phone",
+        price=50000,
+        quantity=3,
+        efficiency=3.2,
+        model="Galaxy S23",
+        memory=512,
+        color="Phantom Black"
+    )
+
+    # Проверяем все атрибуты
+    assert phone.efficiency == 3.2
+    assert phone.model == "Galaxy S23"
+    assert phone.memory == 512
+    assert phone.color == "Phantom Black"
+
+    # Проверяем строковое представление
+    assert str(phone) == "Samsung (Galaxy S23), 50000 руб. Остаток: 3 шт."
+
+
+def test_lawn_grass_specific_attributes():
+    """Тест специфичных атрибутов LawnGrass."""
+    grass = LawnGrass(
+        name="Premium Grass",
+        description="Soft lawn grass",
+        price=800,
+        quantity=50,
+        country="Italy",
+        germination_period=12,
+        color="Bright Green"
+    )
+
+    # Проверяем все атрибуты
+    assert grass.country == "Italy"
+    assert grass.germination_period == 12
+    assert grass.color == "Bright Green"
+
+    # Проверяем строковое представление
+    assert str(grass) == "Premium Grass (Italy), 800 руб. Остаток: 50 шт."
+
+
+def test_category_total_counters():
+    """Тест счетчиков категорий и товаров."""
+    # Сбрасываем счетчики
+    Category.total_categories = 0
+    Category.total_products = 0
+
+    # Создаем категории
+    cat1 = Category("Категория 1", "Описание 1")
+    cat2 = Category("Категория 2", "Описание 2")
+
+    assert Category.total_categories == 2
+    assert Category.total_products == 0
+
+    # Добавляем товары
+    product1 = Product("Товар 1", "Описание", 100, 5)
+    product2 = Product("Товар 2", "Описание", 200, 3)
+    product3 = Smartphone("Phone", "Описание", 50000, 2, 3.0, "Model", 128, "Black")
+
+    cat1.add_product(product1)
+    cat1.add_product(product2)
+    cat2.add_product(product3)
+
+    assert Category.total_products == 3
+
+    # Добавляем еще товар
+    product4 = LawnGrass("Grass", "Описание", 500, 10, "Germany", 14, "Green")
+    cat1.add_product(product4)
+
+    assert Category.total_products == 4
+
+
+def test_category_iteration_with_empty():
+    """Тест итерации по пустой категории."""
+    category = Category("Пустая", "Описание")
+
+    # Цикл for не должен выполниться
+    count = 0
+    for _ in category:
+        count += 1
+
+    assert count == 0
+
+    # Итератор должен вызывать StopIteration
+    iterator = iter(category)
+    with pytest.raises(StopIteration):
+        next(iterator)
+
+
+def test_category_iterator_reset():
+    """Тест сброса итератора."""
+    category = Category("Тест", "Описание")
+    product1 = Product("Товар1", "Описание", 100, 5)
+    product2 = Product("Товар2", "Описание", 200, 3)
+
+    category.add_product(product1)
+    category.add_product(product2)
+
+    # Первая итерация
+    products1 = []
+    for product in category:
+        products1.append(product)
+
+    # Вторая итерация (должна начаться сначала)
+    products2 = []
+    for product in category:
+        products2.append(product)
+
+    assert len(products1) == 2
+    assert len(products2) == 2
+    assert products1 == products2
+
+
+def test_product_addition_with_same_object():
+    """Тест сложения объекта с самим собой."""
+    product = Product("Товар", "Описание", 100, 5)
+
+    # product + product
+    total = product + product
+    assert total == 100 * 5 * 2  # 100 * 5 + 100 * 5 = 1000
+
+
+def test_product_str_with_special_characters():
+    """Тест строкового представления с особыми символами."""
+    # Русские буквы
+    product1 = Product("Товар с русскими буквами", "Описание", 100, 5)
+    assert "Товар с русскими буквами" in str(product1)
+
+    # Специальные символы
+    product2 = Product("Товар-Спец!", "Описание", 99.99, 1)
+    assert "Товар-Спец!" in str(product2)
+
+    # Длинное название
+    product3 = Product("Очень длинное название товара для тестирования", "Описание", 1000, 10)
+    assert "Очень длинное название товара для тестирования" in str(product3)
+
+
+def test_category_str_empty():
+    """Тест строкового представления пустой категории."""
+    category = Category("Пустая категория", "Описание")
+    assert str(category) == "Пустая категория, количество продуктов: 0 шт."
+
+
+def test_category_products_getter_empty():
+    """Тест геттера products для пустой категории."""
+    category = Category("Пустая", "Описание")
+    assert category.products == "В категории нет товаров"
+
+
+def test_category_products_getter_single():
+    """Тест геттера products для категории с одним товаром."""
+    category = Category("Одна категория", "Описание")
+    product = Product("Единственный товар", "Описание", 100, 5)
+
+    category.add_product(product)
+
+    result = category.products
+    assert result == "Единственный товар, 100 руб. Остаток: 5 шт."
+
+
+def test_product_price_setter_decimal():
+    """Тест сеттера цены с дробными числами."""
+    product = Product("Товар", "Описание", 100, 5)
+
+    # Десятичные дроби
+    product.price = 99.99
+    assert product.price == 99.99
+
+    product.price = 0.01
+    assert product.price == 0.01
+
+    # Отрицательное дробное (должно быть отклонено)
+    import io
+    import sys
+    old_stdout = sys.stdout
+    sys.stdout = buffer = io.StringIO()
+
+    product.price = -0.01
+
+    sys.stdout = old_stdout
+    output = buffer.getvalue()
+    assert "Цена не должна быть нулевая или отрицательная" in output
+    assert product.price == 0.01  # Цена не изменилась
+
+
+def test_inheritance_hierarchy():
+    """Тест иерархии наследования."""
+    # Проверяем наследование
+    assert issubclass(Smartphone, Product)
+    assert issubclass(LawnGrass, Product)
+
+    # Проверяем что Smartphone и LawnGrass не связаны
+    assert not issubclass(Smartphone, LawnGrass)
+    assert not issubclass(LawnGrass, Smartphone)
+
+    # Проверяем создание объектов
+    phone = Smartphone("Phone", "Desc", 100, 1, 2.5, "M", 64, "Black")
+    assert isinstance(phone, Smartphone)
+    assert isinstance(phone, Product)
+    assert not isinstance(phone, LawnGrass)
+
+    grass = LawnGrass("Grass", "Desc", 50, 10, "USA", 10, "Green")
+    assert isinstance(grass, LawnGrass)
+    assert isinstance(grass, Product)
+    assert not isinstance(grass, Smartphone)
+
+
+# def test_add_product_with_mock():
+#     """Тест add_product с mock-объектами."""
+#     category = Category("Тест", "Описание")
+#
+#     # Создаем mock-объект, похожий на Product
+#     class MockProduct:
+#         def __init__(self):
+#             self.name = "Mock"
+#             self.description = "Mock desc"
+#             self.price = 100
+#             self.quantity = 5
+#
+#     mock = MockProduct()
+#
+#     # Должна быть ошибка, так как не является Product
+#     with pytest.raises(TypeError):
+#         category.add_product(mock)
+
+
+def test_category_len():
+    """Тест длины категории через итерацию."""
+    category = Category("Тест", "Описание")
+
+    # Пустая категория
+    assert category.get_products_count() == 0
+
+    # Добавляем товары
+    product1 = Product("Товар1", "Описание", 100, 5)
+    product2 = Product("Товар2", "Описание", 200, 3)
+
+    category.add_product(product1)
+    assert category.get_products_count() == 1
+
+    category.add_product(product2)
+    assert category.get_products_count() == 2
+
+
+def test_product_equality():
+    """Тест равенства продуктов."""
+    product1 = Product("Товар", "Описание", 100, 5)
+    product2 = Product("Товар", "Описание", 100, 5)
+    product3 = Product("Другой товар", "Описание", 100, 5)
+
+    # Разные объекты (даже с одинаковыми атрибутами)
+    assert product1 is not product2
+    assert product1 != product2  # По умолчанию сравниваются по id
+
+    # Проверяем атрибуты
+    assert product1.name == product2.name
+    assert product1.price == product2.price
+    assert product1.quantity == product2.quantity
+
+    assert product1.name != product3.name
+
+
+# ==================== ТЕСТЫ ДЛЯ КРАЙНИХ СЛУЧАЕВ ====================
+
+def test_edge_case_zero_quantity():
+    """Тест краевого случая с нулевым количеством."""
+    product = Product("Товар", "Описание", 100, 0)
+    assert product.quantity == 0
+    assert str(product) == "Товар, 100 руб. Остаток: 0 шт."
+
+    # Сложение с нулевым количеством
+    product2 = Product("Товар2", "Описание", 200, 5)
+    total = product + product2  # 0 + 1000 = 1000
+    assert total == 200 * 5
+
+    # Оба с нулевым количеством
+    product3 = Product("Товар3", "Описание", 300, 0)
+    total_zero = product + product3  # 0 + 0 = 0
+    assert total_zero == 0
+
+
+def test_edge_case_large_numbers():
+    """Тест с большими числами."""
+    product = Product("Дорогой товар", "Описание", 1000000, 1000)
+    assert product.price == 1000000
+    assert product.quantity == 1000
+
+    # Сложение больших чисел
+    product2 = Product("Еще дороже", "Описание", 2000000, 500)
+    total = product + product2
+    expected = (1000000 * 1000) + (2000000 * 500)
+    assert total == expected
+
+
+def test_category_with_many_products_performance():
+    """Тест производительности с большим количеством товаров."""
+    category = Category("Большая категория", "Описание")
+
+    # Добавляем 100 товаров
+    for i in range(100):
+        product = Product(f"Товар {i}", f"Описание {i}", i * 100, i)
+        category.add_product(product)
+
+    assert category.get_products_count() == 100
+
+    # Проверяем __str__ (сумма quantity от 0 до 99 = 4950)
+    assert str(category) == "Большая категория, количество продуктов: 4950 шт."
+
+    # Проверяем итерацию
+    count = 0
+    for product in category:
+        count += 1
+        assert isinstance(product, Product)
+
+    assert count == 100
