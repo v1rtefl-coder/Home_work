@@ -62,8 +62,38 @@ class Product:
         Raises:
             TypeError: Если other не является объектом Product
         """
-        if not isinstance(other, Product):
-            raise TypeError("Можно складывать только объекты класса Product")
+        if type(self) != type(other):
+            raise TypeError("Можно складывать только товары одного типа")
 
-        # Сумма = цена1 * количество1 + цена2 * количество2
         return (self.price * self.quantity) + (other.price * other.quantity)
+
+
+class Smartphone(Product):
+    """Класс для смартфонов."""
+
+    def __init__(self, name: str, description: str, price: float, quantity: int,
+                 efficiency: float, model: str, memory: int, color: str):
+        super().__init__(name, description, price, quantity)
+        self.efficiency = efficiency  # Производительность
+        self.model = model  # Модель
+        self.memory = memory  # Объем памяти (в ГБ)
+        self.color = color  # Цвет
+
+    def __str__(self):
+        """Строковое представление смартфона."""
+        return f"{self.name} ({self.model}), {self.price} руб. Остаток: {self.quantity} шт."
+
+
+class LawnGrass(Product):
+    """Класс для газонной травы."""
+
+    def __init__(self, name: str, description: str, price: float, quantity: int,
+                 country: str, germination_period: int, color: str):
+        super().__init__(name, description, price, quantity)
+        self.country = country  # Страна-производитель
+        self.germination_period = germination_period  # Срок прорастания (в днях)
+        self.color = color  # Цвет
+
+    def __str__(self):
+        """Строковое представление газонной травы."""
+        return f"{self.name} ({self.country}), {self.price} руб. Остаток: {self.quantity} шт."

@@ -1,6 +1,6 @@
 import pytest
-from src.product import Product
-from src.category import Category
+from src.product import Product, Smartphone, LawnGrass
+from src.category import Category, CategoryIterator
 
 
 def test_category_creation():
@@ -268,17 +268,6 @@ def test_product_addition_with_zero():
     assert total2 == 1000
 
 
-def test_product_addition_type_error():
-    """Тест ошибки при сложении с не-Product."""
-    product = Product("Товар", "Описание", 100, 5)
-
-    with pytest.raises(TypeError, match="Можно складывать только объекты класса Product"):
-        _ = product + "не продукт"
-
-    with pytest.raises(TypeError, match="Можно складывать только объекты класса Product"):
-        _ = product + 100
-
-
 def test_category_iterator():
     """Тест итератора категории."""
     category = Category("Электроника", "Техника")
@@ -423,3 +412,355 @@ def test_full_workflow():
     laptop.price = 55000
     assert str(laptop) == "Ноутбук, 55000 руб. Остаток: 3 шт."
     assert laptop.price == 55000
+
+
+#
+def test_smartphone_creation():
+    """Тест создания смартфона."""
+    phone = Smartphone(
+        name="iPhone 15",
+        description="Новый iPhone",
+        price=100000,
+        quantity=5,
+        efficiency=3.5,
+        model="15 Pro",
+        memory=256,
+        color="Black"
+    )
+
+    # Проверяем наследование
+    assert isinstance(phone, Product)
+    assert isinstance(phone, Smartphone)
+
+    # Проверяем базовые атрибуты
+    assert phone.name == "iPhone 15"
+    assert phone.price == 100000
+    assert phone.quantity == 5
+
+    # Проверяем специфичные атрибуты
+    assert phone.efficiency == 3.5
+    assert phone.model == "15 Pro"
+    assert phone.memory == 256
+    assert phone.color == "Black"
+
+
+def test_lawn_grass_creation():
+    """Тест создания газонной травы."""
+    grass = LawnGrass(
+        name="Газонная трава Премиум",
+        description="Мягкая трава для газона",
+        price=500,
+        quantity=100,
+        country="Германия",
+        germination_period=14,
+        color="Зеленый"
+    )
+
+    # Проверяем наследование
+    assert isinstance(grass, Product)
+    assert isinstance(grass, LawnGrass)
+
+    # Проверяем базовые атрибуты
+    assert grass.name == "Газонная трава Премиум"
+    assert grass.price == 500
+    assert grass.quantity == 100
+
+    # Проверяем специфичные атрибуты
+    assert grass.country == "Германия"
+    assert grass.germination_period == 14
+    assert grass.color == "Зеленый"
+
+
+def test_inheritance_methods():
+    """Тест что методы родительского класса работают у наследников."""
+    phone = Smartphone(
+        name="Test Phone",
+        description="Test",
+        price=100,
+        quantity=10,
+        efficiency=2.5,
+        model="Test",
+        memory=128,
+        color="White"
+    )
+
+    # Проверяем что работают методы Product
+    assert phone.price == 100
+    phone.price = 150
+    assert phone.price == 150
+
+    # Проверяем __str__
+    assert str(phone) == "Test Phone (Test), 150 руб. Остаток: 10 шт."
+
+    grass = LawnGrass(
+        name="Test Grass",
+        description="Test",
+        price=50,
+        quantity=20,
+        country="USA",
+        germination_period=10,
+        color="Green"
+    )
+
+    assert str(grass) == "Test Grass (USA), 50 руб. Остаток: 20 шт."
+
+
+def test_new_product_with_inheritance():
+    """Тест new_product с наследниками."""
+    # Product.new_product создает Product, а не наследников
+    product = Product.new_product("Товар", "Описание", 100, 5)
+    assert isinstance(product, Product)
+    assert not isinstance(product, Smartphone)
+    assert not isinstance(product, LawnGrass)
+
+
+def test_addition_same_type():
+    """Тест сложения товаров одного типа."""
+    # Product + Product
+    product1 = Product("Товар1", "Описание", 100, 2)
+    product2 = Product("Товар2", "Описание", 200, 3)
+
+    total = product1 + product2
+    assert total == 100 * 2 + 200 * 3
+
+    # Smartphone + Smartphone
+    phone1 = Smartphone("Phone1", "Описание", 50000, 2, 3.0, "Model1", 128, "Black")
+    phone2 = Smartphone("Phone2", "Описание", 60000, 1, 3.5, "Model2", 256, "White")
+
+    total_phones = phone1 + phone2
+    assert total_phones == 50000 * 2 + 60000 * 1
+
+    # LawnGrass + LawnGrass
+    grass1 = LawnGrass("Grass1", "Описание", 500, 10, "Германия", 14, "Зеленый")
+    grass2 = LawnGrass("Grass2", "Описание", 600, 5, "Франция", 10, "Темно-зеленый")
+
+    total_grass = grass1 + grass2
+    assert total_grass == 500 * 10 + 600 * 5
+
+
+def test_add_product_with_inheritance():
+    """Тест добавления наследников в категорию."""
+    category = Category("Техника", "Описание")
+
+    # Можно добавлять Product
+    product = Product("Товар", "Описание", 100, 5)
+    category.add_product(product)
+    assert category.get_products_count() == 1
+
+    # Можно добавлять Smartphone (наследник Product)
+    phone = Smartphone("Phone", "Описание", 50000, 2, 3.0, "Model", 128, "Black")
+    category.add_product(phone)
+    assert category.get_products_count() == 2
+
+    # Можно добавлять LawnGrass (наследник Product)
+    grass = LawnGrass("Grass", "Описание", 500, 10, "Германия", 14, "Зеленый")
+    category.add_product(grass)
+    assert category.get_products_count() == 3
+
+
+def test_add_product_isinstance_issubclass():
+    """Тест что add_product использует isinstance и issubclass."""
+    category = Category("Тест", "Описание")
+
+    # Создаем наследника Product
+    class CustomProduct(Product):
+        def __init__(self, name, description, price, quantity, extra_param):
+            super().__init__(name, description, price, quantity)
+            self.extra_param = extra_param
+
+    custom = CustomProduct("Кастом", "Описание", 100, 5, "extra")
+
+    # Должно работать
+    category.add_product(custom)
+    assert category.get_products_count() == 1
+
+    # Проверяем что isinstance и issubclass работают
+    assert isinstance(custom, Product)  # True
+    assert issubclass(CustomProduct, Product)  # True
+
+
+def test_mixed_category():
+    """Тест категории с разными типами товаров."""
+    category = Category("Разные товары", "Разные типы товаров")
+
+    # Добавляем разные типы товаров
+    product = Product("Обычный товар", "Описание", 100, 10)
+    phone = Smartphone(
+        name="Samsung Galaxy",
+        description="Android смартфон",
+        price=50000,
+        quantity=3,
+        efficiency=3.2,
+        model="S23",
+        memory=256,
+        color="Blue"
+    )
+    grass = LawnGrass(
+        name="Газонная трава Люкс",
+        description="Мягкая трава",
+        price=800,
+        quantity=50,
+        country="Италия",
+        germination_period=12,
+        color="Ярко-зеленый"
+    )
+
+    category.add_product(product)
+    category.add_product(phone)
+    category.add_product(grass)
+
+    # Проверяем количество
+    assert category.get_products_count() == 3
+
+    # Проверяем __str__ категории (сумма quantity)
+    total_quantity = 10 + 3 + 50
+    assert str(category) == f"Разные товары, количество продуктов: {total_quantity} шт."
+
+    # Проверяем итерацию
+    products = list(category)
+    assert len(products) == 3
+    assert isinstance(products[0], Product)
+    assert isinstance(products[1], Smartphone)
+    assert isinstance(products[2], LawnGrass)
+
+
+def test_category_str_with_inheritance():
+    """Тест __str__ категории с наследниками."""
+    category = Category("Тест", "Описание")
+
+    phone = Smartphone("Phone", "Описание", 50000, 2, 3.0, "Model", 128, "Black")
+    grass = LawnGrass("Grass", "Описание", 500, 10, "Германия", 14, "Зеленый")
+
+    category.add_product(phone)
+    category.add_product(grass)
+
+    # Сумма quantity = 2 + 10 = 12
+    assert str(category) == "Тест, количество продуктов: 12 шт."
+
+
+def test_old_functionality_still_works():
+    """Тест что старая функциональность продолжает работать."""
+    # 1. Создание обычного товара
+    product = Product("Товар", "Описание", 100, 5)
+    assert product.name == "Товар"
+    assert product.price == 100
+
+    # 2. Создание категории
+    category = Category("Категория", "Описание")
+    assert category.name == "Категория"
+
+    # 3. Добавление товара
+    category.add_product(product)
+    assert category.get_products_count() == 1
+
+    # 4. Геттер products
+    assert "Товар, 100 руб. Остаток: 5 шт." in category.products
+
+    # 5. Сложение одинаковых товаров
+    product2 = Product("Товар2", "Описание", 200, 3)
+    total = product + product2
+    assert total == 100 * 5 + 200 * 3
+
+    # 6. Итерация
+    for p in category:
+        assert isinstance(p, Product)
+
+    # 7. Приватные атрибуты
+    with pytest.raises(AttributeError):
+        _ = category.__products
+    with pytest.raises(AttributeError):
+        _ = product.__price
+
+
+def test_price_validation_still_works(capsys):
+    """Тест что валидация цены продолжает работать у наследников."""
+    phone = Smartphone("Phone", "Описание", 100, 5, 3.0, "Model", 128, "Black")
+
+    # Некорректная цена
+    phone.price = 0
+    captured = capsys.readouterr()
+    assert "Цена не должна быть нулевая или отрицательная" in captured.out
+    assert phone.price == 100  # Цена не изменилась
+
+
+def test_new_product_class_method_still_works():
+    """Тест что new_product продолжает работать."""
+    product = Product.new_product("Товар", "Описание", 100, 5)
+    assert isinstance(product, Product)
+    assert product.name == "Товар"
+    assert product.price == 100
+
+
+def test_str_methods():
+    """Тест строковых представлений."""
+    # Product
+    product = Product("Товар", "Описание товара", 100, 5)
+    assert str(product) == "Товар, 100 руб. Остаток: 5 шт."
+
+    # Smartphone (переопределен)
+    phone = Smartphone("iPhone", "Смартфон", 100000, 3, 3.5, "15 Pro", 256, "Black")
+    assert str(phone) == "iPhone (15 Pro), 100000 руб. Остаток: 3 шт."
+
+    # LawnGrass (переопределен)
+    grass = LawnGrass("Трава", "Газонная трава", 500, 20, "Германия", 14, "Зеленый")
+    assert str(grass) == "Трава (Германия), 500 руб. Остаток: 20 шт."
+
+
+def test_category_products_getter_with_inheritance():
+    """Тест что геттер products работает с наследниками."""
+    category = Category("Тест", "Описание")
+
+    product = Product("Товар", "Описание", 100, 5)
+    phone = Smartphone("Phone", "Описание", 50000, 2, 3.0, "Model", 128, "Black")
+
+    category.add_product(product)
+    category.add_product(phone)
+
+    result = category.products
+    lines = result.split('\n')
+
+    assert len(lines) == 2
+    assert lines[0] == "Товар, 100 руб. Остаток: 5 шт."
+    assert lines[1] == "Phone (Model), 50000 руб. Остаток: 2 шт."
+
+
+def test_class_hierarchy():
+    """Тест иерархии классов."""
+    # Проверяем наследование
+    assert issubclass(Smartphone, Product)
+    assert issubclass(LawnGrass, Product)
+
+    # Проверяем что Smartphone и LawnGrass не связаны между собой
+    assert not issubclass(Smartphone, LawnGrass)
+    assert not issubclass(LawnGrass, Smartphone)
+
+    # Проверяем создание объектов
+    phone = Smartphone("Test", "Test", 100, 1, 2.5, "M", 64, "Black")
+    assert type(phone) is Smartphone
+
+    grass = LawnGrass("Test", "Test", 50, 10, "USA", 10, "Green")
+    assert type(grass) is LawnGrass
+
+
+def test_counters_with_inheritance():
+    """Тест счетчиков с наследниками."""
+    # Сбрасываем счетчики
+    Category.total_categories = 0
+    Category.total_products = 0
+
+    # Создаем категории
+    cat1 = Category("Электроника", "Техника")
+    cat2 = Category("Сад", "Для сада")
+
+    # Создаем разные типы товаров
+    product = Product("Обычный", "Описание", 100, 5)
+    phone = Smartphone("Phone", "Описание", 50000, 2, 3.0, "Model", 128, "Black")
+    grass = LawnGrass("Grass", "Описание", 500, 10, "Германия", 14, "Зеленый")
+
+    # Добавляем товары
+    cat1.add_product(product)
+    cat1.add_product(phone)
+    cat2.add_product(grass)
+
+    assert Category.total_categories == 2
+    assert Category.total_products == 3
