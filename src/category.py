@@ -32,24 +32,54 @@ class Category:
 
     @property
     def products(self):
-        """Геттер для получения списка товаров в виде строк.
-
-        Returns:
-            str: Строка с товарами в формате:
-                 Название продукта, X руб. Остаток: X шт.
-                 Каждый товар с новой строки
-        """
+        """Геттер для получения списка товаров в виде строк."""
         if not self.__products:
             return "В категории нет товаров"
 
-        result_lines = []
-        for product in self.__products:
-            # Форматируем каждую строку как требуется
-            line = f"{product.name}, {product.price} руб. Остаток: {product.quantity} шт."
-            result_lines.append(line)
+        # Оптимизация: используем __str__ каждого продукта
+        return "\n".join(str(product) for product in self.__products)
 
-        return "\n".join(result_lines)
+    def __str__(self):
+        """Строковое представление категории.
+
+        Returns:
+            str: В формате "Название категории, количество продуктов: X шт."
+        """
+        total_quantity = sum(product.quantity for product in self.__products)
+        return f"{self.name}, количество продуктов: {total_quantity} шт."
 
     def get_products_count(self):
         """Метод для получения количества товаров в категории."""
         return len(self.__products)
+
+    def __iter__(self):
+        """Возвращает итератор для перебора товаров категории."""
+        return CategoryIterator(self.__products)
+
+
+class CategoryIterator:
+    """Класс для итерации по товарам категории."""
+
+    def __init__(self, products):
+        self.products = products
+        self.index = 0
+
+    def __iter__(self):
+        """Возвращает себя как итератор."""
+        return self
+
+    def __next__(self):
+        """Возвращает следующий товар.
+
+        Returns:
+            Product: Следующий товар в категории
+
+        Raises:
+            StopIteration: Когда товары закончились
+        """
+        if self.index < len(self.products):
+            product = self.products[self.index]
+            self.index += 1
+            return product
+        else:
+            raise StopIteration
