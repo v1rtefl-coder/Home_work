@@ -1,6 +1,10 @@
 import pytest
 from src.product import Product, Smartphone, LawnGrass
 from src.category import Category
+from src.base_product import BaseProduct
+from src.Logging_mixin import LoggingMixin
+from src.order import Order
+from src.base_container import BaseContainer
 
 
 def test_category_creation():
@@ -1018,25 +1022,6 @@ def test_inheritance_hierarchy():
     assert not isinstance(grass, Smartphone)
 
 
-# def test_add_product_with_mock():
-#     """Тест add_product с mock-объектами."""
-#     category = Category("Тест", "Описание")
-#
-#     # Создаем mock-объект, похожий на Product
-#     class MockProduct:
-#         def __init__(self):
-#             self.name = "Mock"
-#             self.description = "Mock desc"
-#             self.price = 100
-#             self.quantity = 5
-#
-#     mock = MockProduct()
-#
-#     # Должна быть ошибка, так как не является Product
-#     with pytest.raises(TypeError):
-#         category.add_product(mock)
-
-
 def test_category_len():
     """Тест длины категории через итерацию."""
     category = Category("Тест", "Описание")
@@ -1072,8 +1057,6 @@ def test_product_equality():
 
     assert product1.name != product3.name
 
-
-# ==================== ТЕСТЫ ДЛЯ КРАЙНИХ СЛУЧАЕВ ====================
 
 def test_edge_case_zero_quantity():
     """Тест краевого случая с нулевым количеством."""
@@ -1126,3 +1109,428 @@ def test_category_with_many_products_performance():
         assert isinstance(product, Product)
 
     assert count == 100
+
+
+#
+
+def test_base_product_is_abstract():
+    """Тест что BaseProduct является абстрактным."""
+    # Нельзя создать экземпляр абстрактного класса
+    with pytest.raises(TypeError):
+        BaseProduct("Товар", "Описание", 100, 5)
+
+
+def test_product_inherits_from_base_product():
+    """Тест что Product наследует от BaseProduct."""
+    product = Product("Товар", "Описание", 100, 5)
+
+    # Проверяем наследование
+    assert isinstance(product, BaseProduct)
+    assert isinstance(product, Product)
+
+    # Проверяем что все абстрактные методы реализованы
+    assert hasattr(product, 'price')
+    assert hasattr(product, '__str__')
+    assert hasattr(product, '__add__')
+    assert hasattr(Product, 'new_product')
+
+
+def test_inheritance_chain():
+    """Тест цепочки наследования."""
+    phone = Smartphone("Phone", "Desc", 100, 1, 2.5, "M", 64, "Black")
+
+    # Проверяем всю цепочку наследования
+    assert isinstance(phone, Smartphone)
+    assert isinstance(phone, Product)
+    assert isinstance(phone, BaseProduct)
+    assert isinstance(phone, LoggingMixin)
+
+
+# ==================== ТЕСТЫ ДЛЯ МИКСИНА LoggingMixin ====================
+
+def test_logging_mixin_init(capsys):
+    """Тест инициализации с миксином логирования."""
+
+    # Используем уже существующий Product для тестирования
+    # Product уже правильно наследует от миксина
+    from src.product import Product
+
+    # Создаем объект Product (он использует LoggingMixin)
+    obj = Product("Тестовый товар", "Описание", 100, 5)
+    captured = capsys.readouterr()
+
+    # Проверяем что было залогировано
+    assert "Создан объект класса Product" in captured.out
+    assert "Тестовый товар" in captured.out
+    assert "100" in captured.out
+    assert "5" in captured.out
+
+    # Проверяем что объект создан
+    assert obj.name == "Тестовый товар"
+    assert obj.price == 100
+    assert obj.quantity == 5
+
+
+def test_logging_mixin_repr():
+    """Тест метода __repr__ миксина."""
+
+    # Нужно создать класс, который наследует от LoggingMixin И другого класса
+    class BaseClass:
+        def __init__(self, *args, **kwargs):
+            # Просто принимаем аргументы, но не используем
+            pass
+
+    class TestClass(LoggingMixin, BaseClass):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+
+    # Теперь можно создавать объекты
+    obj1 = TestClass("arg1", "arg2", key="value")
+    repr_str = repr(obj1)
+
+    assert repr_str.startswith("TestClass(")
+    assert "'arg1'" in repr_str
+    assert "'arg2'" in repr_str
+    assert "key='value'" in repr_str
+
+    # Без аргументов
+    obj2 = TestClass()
+    assert repr(obj2) == "TestClass()"
+
+
+def test_product_with_logging(capsys):
+    """Тест создания Product с логированием."""
+    product = Product("Тестовый товар", "Описание", 100, 5)
+    captured = capsys.readouterr()
+
+    # Проверяем логирование
+    assert "Создан объект класса Product" in captured.out
+    assert "Тестовый товар" in captured.out
+    assert "100" in captured.out
+    assert "5" in captured.out
+
+    # Проверяем __repr__
+    repr_str = repr(product)
+    assert repr_str.startswith("Product(")
+    assert "Тестовый товар" in repr_str
+    assert "100" in repr_str
+    assert "5" in repr_str
+
+
+def test_smartphone_with_logging(capsys):
+    """Тест создания Smartphone с логированием."""
+    phone = Smartphone("Phone", "Desc", 100, 1, 2.5, "Model", 128, "Black")
+    captured = capsys.readouterr()
+
+    # Проверяем что объект создан
+    assert phone.name == "Phone"
+    assert phone.price == 100
+    assert phone.quantity == 1
+    assert phone.efficiency == 2.5
+    assert phone.model == "Model"
+    assert phone.memory == 128
+    assert phone.color == "Black"
+
+    # Проверяем только базовое логирование (без дополнительных параметров)
+    assert "Создан объект класса Smartphone" in captured.out
+    assert "Phone" in captured.out
+    assert "100" in captured.out
+    assert "1" in captured.out
+
+
+def test_order_creation():
+    """Тест создания заказа."""
+    product = Product("Товар", "Описание", 100, 10)
+    order = Order("Мой заказ", "Первый заказ", product, 3)
+
+    # Проверяем атрибуты
+    assert order.name == "Мой заказ"
+    assert order.description == "Первый заказ"
+    assert order.product == product
+    assert order.quantity == 3
+    assert order.total_cost == 300  # 100 * 3
+
+    # Проверяем счетчик
+    assert Order.total_orders >= 1
+
+
+def test_order_invalid_product():
+    """Тест заказа с неверным типом товара."""
+    with pytest.raises(TypeError, match="Заказ может содержать только объекты класса Product или его наследников"):
+        Order("Заказ", "Описание", "не товар", 1)
+
+
+def test_order_invalid_quantity():
+    """Тест заказа с неверным количеством."""
+    product = Product("Товар", "Описание", 100, 10)
+
+    with pytest.raises(ValueError, match="Количество товара должно быть положительным"):
+        Order("Заказ", "Описание", product, 0)
+
+    with pytest.raises(ValueError, match="Количество товара должно быть положительным"):
+        Order("Заказ", "Описание", product, -5)
+
+
+def test_order_str():
+    """Тест строкового представления заказа."""
+    product = Product("Ноутбук", "Игровой ноутбук", 50000, 5)
+    order = Order("Заказ ноутбука", "Заказ для офиса", product, 2)
+
+    result = str(order)
+
+    assert "Заказ: Заказ ноутбука" in result
+    assert "Товар: Ноутбук" in result
+    assert "Количество: 2 шт." in result
+    assert "Цена за единицу: 50000 руб." in result
+    assert "Итого: 100000 руб." in result
+
+
+def test_order_methods():
+    """Тест методов заказа."""
+    product = Product("Товар", "Описание", 100, 10)
+    order = Order("Тест", "Описание", product, 5)
+
+    # Проверяем методы из BaseContainer
+    assert order.get_total_quantity() == 5
+    assert order.get_total_value() == 500  # 100 * 5
+
+
+def test_order_with_smartphone():
+    """Тест заказа со смартфоном."""
+    phone = Smartphone("Phone", "Desc", 50000, 3, 3.0, "Model", 128, "Black")
+    order = Order("Заказ смартфона", "Флагман", phone, 2)
+
+    assert order.product == phone
+    assert order.total_cost == 100000  # 50000 * 2
+    assert isinstance(order.product, Smartphone)
+
+
+def test_base_container_is_abstract():
+    """Тест что BaseContainer является абстрактным."""
+    # Нельзя создать экземпляр абстрактного класса
+    with pytest.raises(TypeError):
+        BaseContainer("Контейнер", "Описание")
+
+
+def test_category_inherits_from_base_container():
+    """Тест что Category наследует от BaseContainer."""
+    category = Category("Тест", "Описание")
+
+    assert isinstance(category, BaseContainer)
+    assert hasattr(category, 'get_total_quantity')
+    assert hasattr(category, 'get_total_value')
+    assert hasattr(category, '__str__')
+
+
+def test_order_inherits_from_base_container():
+    """Тест что Order наследует от BaseContainer."""
+    product = Product("Товар", "Описание", 100, 5)
+    order = Order("Заказ", "Описание", product, 2)
+
+    assert isinstance(order, BaseContainer)
+    assert hasattr(order, 'get_total_quantity')
+    assert hasattr(order, 'get_total_value')
+    assert hasattr(order, '__str__')
+
+
+def test_complete_workflow(capsys):
+    """Тест полного рабочего процесса."""
+    # 1. Создаем товары с логированием
+    laptop = Product("Ноутбук", "Игровой", 50000, 3)
+    phone = Smartphone("iPhone", "Флагман", 100000, 2, 3.5, "15 Pro", 256, "Black")
+
+    # 2. Создаем категорию
+    electronics = Category("Электроника", "Техника")
+
+    # 3. Добавляем товары в категорию
+    electronics.add_product(laptop)
+    electronics.add_product(phone)
+
+    # 4. Создаем заказы
+    order1 = Order("Заказ ноутбука", "Для работы", laptop, 1)
+    order2 = Order("Заказ смартфона", "Личный", phone, 1)
+
+    # 5. Проверяем методы
+    assert electronics.get_total_quantity() == 5  # 3 + 2
+    assert electronics.get_total_value() == (50000 * 3 + 100000 * 2)  # 350000
+
+    assert order1.get_total_quantity() == 1
+    assert order1.get_total_value() == 50000
+
+    assert order2.get_total_quantity() == 1
+    assert order2.get_total_value() == 100000
+
+    # 6. Проверяем строковые представления
+    assert "Электроника, количество продуктов: 5 шт." in str(electronics)
+    assert "Итого: 50000 руб." in str(order1)
+    assert "Итого: 100000 руб." in str(order2)
+
+
+def test_container_polymorphism():
+    """Тест полиморфизма контейнеров."""
+    product = Product("Товар", "Описание", 100, 10)
+
+    # Создаем разные контейнеры
+    containers = [
+        Category("Категория", "Описание"),
+        Order("Заказ", "Описание", product, 5)
+    ]
+
+    # Все должны иметь методы BaseContainer
+    for container in containers:
+        assert isinstance(container, BaseContainer)
+        assert hasattr(container, 'get_total_quantity')
+        assert hasattr(container, 'get_total_value')
+        assert hasattr(container, '__str__')
+
+        # Методы должны работать
+        quantity = container.get_total_quantity()
+        value = container.get_total_value()
+        str_repr = str(container)
+
+        assert isinstance(quantity, int)
+        assert isinstance(value, (int, float))
+        assert isinstance(str_repr, str)
+
+
+def test_old_functionality_still_works_1():
+    """Тест что старая функциональность продолжает работать."""
+    # 1. Product
+    product = Product("Товар", "Описание", 100, 5)
+    assert product.name == "Товар"
+    assert product.price == 100
+
+    # 2. Сложение
+    product2 = Product("Товар2", "Описание", 200, 3)
+    total = product + product2
+    assert total == 100 * 5 + 200 * 3
+
+    # 3. Smartphone и LawnGrass
+    phone = Smartphone("Phone", "Desc", 50000, 2, 3.0, "Model", 128, "Black")
+    grass = LawnGrass("Grass", "Desc", 500, 10, "Germany", 14, "Green")
+
+    assert phone.model == "Model"
+    assert grass.country == "Germany"
+
+    # 4. Category
+    category = Category("Тест", "Описание")
+    category.add_product(product)
+    category.add_product(phone)
+
+    assert category.get_products_count() == 2
+    assert "Товар, 100 руб. Остаток: 5 шт." in category.products
+
+    # 5. Итерация
+    products = list(category)
+    assert len(products) == 2
+
+
+def test_price_validation_still_works_2(capsys):
+    """Тест что валидация цены продолжает работать."""
+    product = Product("Товар", "Описание", 100, 5)
+
+    product.price = 0
+    captured = capsys.readouterr()
+    assert "Цена не должна быть нулевая или отрицательная" in captured.out
+
+    product.price = -50
+    captured = capsys.readouterr()
+    assert "Цена не должна быть нулевая или отрицательная" in captured.out
+
+
+def test_mro_for_product():
+    """Тест порядка разрешения методов для Product."""
+    mro = Product.__mro__
+
+    # Проверяем порядок
+    assert mro[0] is Product
+    assert LoggingMixin in mro
+    assert BaseProduct in mro
+    assert object in mro
+
+    # LoggingMixin должен быть перед BaseProduct
+    mro_names = [cls.__name__ for cls in mro]
+    assert mro_names.index('LoggingMixin') < mro_names.index('BaseProduct')
+
+
+def test_mro_for_smartphone():
+    """Тест MRO для Smartphone."""
+    mro = Smartphone.__mro__
+
+    assert mro[0] is Smartphone
+    assert Product in mro
+    assert LoggingMixin in mro
+    assert BaseProduct in mro
+
+
+def test_order_counter():
+    """Тест счетчика заказов."""
+    Order.total_orders = 0
+    product = Product("Товар", "Описание", 100, 5)
+
+    Order("Заказ1", "Описание", product, 1)  # Без присваивания
+    assert Order.total_orders == 1
+
+    Order("Заказ2", "Описание", product, 2)  # Без присваивания
+    assert Order.total_orders == 2
+
+    Order("Заказ3", "Описание", product, 3)  # Без присваивания
+    assert Order.total_orders == 3
+
+
+def test_abstract_methods_implementation():
+    """Тест что все абстрактные методы реализованы."""
+    # Проверяем Product
+    product = Product("Товар", "Описание", 100, 5)
+
+    # BaseProduct методы
+    assert product.price == 100
+    product.price = 150
+    assert product.price == 150
+
+    assert isinstance(str(product), str)
+
+    product2 = Product("Товар2", "Описание", 200, 3)
+    total = product + product2
+    assert isinstance(total, (int, float))
+
+    new_product = Product.new_product("Новый", "Описание", 300, 2)
+    assert isinstance(new_product, Product)
+
+    # BaseContainer методы для Category
+    category = Category("Тест", "Описание")
+    category.add_product(product)
+
+    assert isinstance(category.get_total_quantity(), int)
+    assert isinstance(category.get_total_value(), (int, float))
+    assert isinstance(str(category), str)
+
+    # BaseContainer методы для Order
+    order = Order("Заказ", "Описание", product, 2)
+
+    assert isinstance(order.get_total_quantity(), int)
+    assert isinstance(order.get_total_value(), (int, float))
+    assert isinstance(str(order), str)
+
+
+def test_add_product_type_error():
+    """Тест ошибки при добавлении неверного типа в категорию."""
+    category = Category("Тест", "Описание")
+
+    with pytest.raises(TypeError,
+                       match="В категорию можно добавлять только объекты класса Product или его наследников"):
+        category.add_product("не товар")
+
+
+def test_order_creation_errors():
+    """Тест ошибок при создании заказа."""
+    with pytest.raises(TypeError, match="Заказ может содержать только объекты класса Product или его наследников"):
+        Order("Заказ", "Описание", "не товар", 1)
+
+    product = Product("Товар", "Описание", 100, 5)
+
+    with pytest.raises(ValueError, match="Количество товара должно быть положительным"):
+        Order("Заказ", "Описание", product, 0)
+
+    with pytest.raises(ValueError, match="Количество товара должно быть положительным"):
+        Order("Заказ", "Описание", product, -1)
