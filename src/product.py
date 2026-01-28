@@ -6,8 +6,18 @@ class Product(LoggingMixin, BaseProduct):
     """Класс продукта с миксином логирования."""
 
     def __init__(self, name: str, description: str, price: float, quantity: int):
-        # Вызовем __init__ миксина, который вызовет super().__init__
+        # Проверяем что количество не равно нулю
+        if quantity == 0:
+            raise ValueError("Товар с нулевым количеством не может быть добавлен")
+
+        # Вызываем __init__ миксина, который вызовет super().__init__
         super().__init__(name, description, price, quantity)
+
+        # Инициализируем атрибуты
+        self.name = name
+        self.description = description
+        self._BaseProduct__price = price
+        self.quantity = quantity
 
     @property
     def price(self):
@@ -33,8 +43,8 @@ class Product(LoggingMixin, BaseProduct):
 
     def __add__(self, other):
         """Сложение продуктов для получения общей стоимости."""
-        # Проверяем что other того же класса
-        if not isinstance(other, self.__class__):
+        # Проверяем что other того же самого класса (не родительского)
+        if type(self) is not type(other):
             raise TypeError("Можно складывать только товары одного типа")
 
         return (self.price * self.quantity) + (other.price * other.quantity)
@@ -45,14 +55,14 @@ class Smartphone(Product):
 
     def __init__(self, name: str, description: str, price: float, quantity: int,
                  efficiency: float, model: str, memory: int, color: str):
-        # Сохраняем дополнительные параметры для логирования
+        # Вызываем родительский __init__ с базовыми параметрами
+        super().__init__(name, description, price, quantity)
+
+        # Инициализируем дополнительные атрибуты
         self.efficiency = efficiency
         self.model = model
         self.memory = memory
         self.color = color
-
-        # Вызываем __init__ родителя с базовыми параметрами
-        super().__init__(name, description, price, quantity)
 
     def __str__(self):
         """Строковое представление смартфона."""
@@ -64,13 +74,13 @@ class LawnGrass(Product):
 
     def __init__(self, name: str, description: str, price: float, quantity: int,
                  country: str, germination_period: int, color: str):
-        # Сохраняем дополнительные параметры для логирования
+        # Вызываем родительский __init__ с базовыми параметрами
+        super().__init__(name, description, price, quantity)
+
+        # Инициализируем дополнительные атрибуты
         self.country = country
         self.germination_period = germination_period
         self.color = color
-
-        # Вызываем __init__ родителя с базовыми параметрами
-        super().__init__(name, description, price, quantity)
 
     def __str__(self):
         """Строковое представление газонной травы."""

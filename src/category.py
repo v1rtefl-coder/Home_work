@@ -47,6 +47,35 @@ class Category(BaseContainer):
         """Метод для получения количества товаров в категории."""
         return len(self.__products)
 
+    def get_average_price(self) -> float:
+        """Получение средней цены товаров в категории.
+
+        Returns:
+            float: Средняя цена товаров
+
+        Note:
+            Если в категории нет товаров, возвращает 0
+            Если сумма всех товаров равна 0, возвращает 0
+        """
+        try:
+            # Пытаемся вычислить среднюю цену
+            total_value = self.get_total_value()
+            total_quantity = self.get_total_quantity()
+
+            if total_quantity == 0:
+                return 0
+
+            average_price = total_value / total_quantity
+            return average_price
+
+        except ZeroDivisionError:
+            # Обрабатываем деление на ноль
+            return 0
+
+        except Exception:
+            # На всякий случай обрабатываем любые другие исключения
+            return 0
+
     def __iter__(self):
         """Возвращает итератор для перебора товаров категории."""
         return CategoryIterator(self.__products)
